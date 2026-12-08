@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+from shutil import copyfile
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from database.models import Base
@@ -7,9 +9,13 @@ from database.orm_query import orm_add_banner_description, orm_create_categories
 from common.texts_for_db import categories, description_for_info_pages
 
 
-engine = create_async_engine(os.getenv('DB_LITE'), echo=True)
+default_url = "sqlite+aiosqlite:///my_base.db"
+database_url = os.getenv("DB_LITE") or os.getenv("DB_URL") or default_url
 
-# engine = create_async_engine(os.getenv('DB_URL'), echo=True)
+if database_url == default_url and not Path("my_base.db").exists():
+    copyfile(Path(__file__).with_name("catalog_seed.db"), "my_base.db")
+
+engine = create_async_engine(database_url)
 
 session_maker = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
 
